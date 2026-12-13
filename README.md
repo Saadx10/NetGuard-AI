@@ -1,220 +1,176 @@
 # NetGuard AI
 
-**A Windows 11 university prototype for hybrid network intrusion detection and anomaly investigation.**
+**A hybrid AI-powered network intrusion detection and anomaly investigation system.**
 
-NetGuard captures packet metadata from a live network adapter or an offline PCAP/PCAPNG file, builds bidirectional flows, extracts 68 CIC-IDS2017-style features, and evaluates model-compatible flows with Random Forest, XGBoost and Isolation Forest. A hybrid decision layer combines supervised-model evidence with conservative cross-flow behavioral rules. Alerts can be investigated, explained with SHAP and stored in SQLite.
+NetGuard AI is a Windows-based university prototype that combines machine learning, network flow analysis and behavioral detection to identify suspicious network activity.
 
-> **Scope and safety:** This is an educational research prototype, not a production IDS. Monitor only networks and devices you own or are explicitly authorized to inspect. NetGuard stores packet metadata, not application payload contents. It does not decrypt traffic, block hosts or apply firewall rules.
+It captures packet metadata from live network adapters or offline PCAP/PCAPNG files, extracts 68 CIC-IDS2017-style flow features, and analyzes them using Random Forest, XGBoost and Isolation Forest.
 
-## Main capabilities
+## Features
 
-- **Live monitoring:** Scapy/Npcap capture from a selected Windows network adapter.
-- **Offline analysis:** PCAP and PCAPNG upload and analysis.
-- **Bidirectional flow engine:** 68 CIC-IDS2017-style numerical flow features.
-- **Hybrid detection:** Random Forest + XGBoost attack scores and an Isolation Forest anomaly signal.
-- **Model-scope gate:** IPv4 TCP/UDP flows are eligible for the supplied CIC-IDS2017 models. IPv6 and other protocols are retained as flows but bypass model inference.
-- **Behavioral review:** Cross-flow rules identify possible TCP SYN port scans and host probing. These rules raise `REVIEW`, not a confirmed `ATTACK` verdict.
-- **Explainability:** On-demand TreeSHAP explanations for model-compatible flows.
-- **Incident management:** SQLite incident history, investigation status, analyst notes and saved SHAP evidence.
-- **AI Laboratory:** Offline model metrics and confusion matrices from the supplied evaluation report.
-- **Repeatable demo:** A small synthetic PCAP containing ordinary traffic and a controlled 35-port SYN scan.
+- **Live Monitoring:** Capture network traffic using Scapy and Npcap.
+- **PCAP Analysis:** Analyze offline PCAP and PCAPNG files.
+- **Flow Analysis:** Bidirectional flow construction and 68 numerical features.
+- **Hybrid Detection:** Combine Random Forest, XGBoost and Isolation Forest.
+- **Behavioral Detection:** Identify suspicious activities such as TCP SYN port scans.
+- **Explainable AI:** Generate SHAP explanations for model predictions.
+- **Incident Management:** Store alerts, investigation status and analyst notes in SQLite.
+- **AI Laboratory:** View model evaluation metrics and confusion matrices.
 
 ## Architecture
 
 ```text
-Live adapter / PCAP / PCAPNG
-            |
-            v
-    Scapy packet parser
-    (metadata only)
-            |
-            v
- Bidirectional FlowEngine
-    (68 CIC-style features)
-            |
-            v
-     Model-scope gate
-    IPv4 + TCP / UDP only
-       /       |        \
-      v        v         v
- Random     XGBoost  Isolation
- Forest               Forest
-       \       |       /
-        \      |      /
-         v     v     v
-        Hybrid decision layer
-      + cross-flow review rules
-                 |
-                 v
-      Streamlit investigation UI
-          /       |       \
-         v        v        v
-       SHAP    SQLite    CSV export
+Live Traffic / PCAP
+        |
+        v
+   Packet Parser
+        |
+        v
+   Flow Engine
+ (68 Features)
+        |
+        v
+   Model Scope Gate
+        |
+        v
++----------------------+
+|   Random Forest      |
+|   XGBoost            |
+|   Isolation Forest   |
++----------------------+
+        |
+        v
+ Hybrid Decision Layer
+ + Behavioral Rules
+        |
+        v
+   Streamlit Dashboard
+     /      |      \
+   SHAP   SQLite   CSV
 ```
 
-## Detection decisions
+## Detection Results
 
-| Decision | Meaning |
+| Decision | Description |
 |---|---|
-| `ATTACK` | Random Forest and XGBoost both score the flow as an attack. |
-| `REVIEW` | The supervised models disagree, or a cross-flow behavioral rule identifies suspicious activity. |
-| `ANOMALY_REVIEW` | The supervised models do not raise an attack decision, but Isolation Forest flags an outlier. |
-| `BENIGN` | No model or behavioral rule raised an alert. |
-| `UNSUPPORTED_MODEL_SCOPE` | The flow is retained, but it is outside the supplied models' IPv4 TCP/UDP training scope. No ML inference is performed. |
+| `ATTACK` | Both supervised models identify the flow as an attack. |
+| `REVIEW` | Models disagree or behavioral rules detect suspicious activity. |
+| `ANOMALY_REVIEW` | Isolation Forest identifies an unusual flow. |
+| `BENIGN` | No detection rule raises an alert. |
+| `UNSUPPORTED_MODEL_SCOPE` | Flow is outside the supplied models' IPv4 TCP/UDP scope. |
 
-A model score is not certainty that an attack occurred. Isolation Forest produces an anomaly signal, not an attack probability. All alerts require human validation.
+**Note:** Anomaly scores and model predictions are not proof of malicious activity. Alerts require human validation.
 
 ## Requirements
 
 - Windows 10/11
 - Python 3.13
-- Npcap for live capture: <https://npcap.com/>
+- Npcap (required for live capture)
 - PowerShell or Command Prompt
 
-The package versions are pinned to match the supplied serialized model artifacts. In particular, the model files were saved with scikit-learn 1.9.1 and XGBoost 3.4.1. Use the versions in `requirements.txt`; changing model-runtime versions can cause compatibility warnings or prediction differences.
+The supplied model artifacts use pinned dependencies. Install the versions specified in `requirements.txt`.
 
 ## Installation
 
-1. Extract the ZIP to a folder such as `C:\Projects\NetGuard`.
-2. Double-click `setup_windows.bat`, or run these commands in PowerShell:
+Clone the repository:
+
+```powershell
+git clone https://github.com/Saadx10/NetGuard-AI.git
+cd NetGuard-AI
+```
+
+Create and activate a virtual environment:
 
 ```powershell
 py -3.13 -m venv .venv
 .\.venv\Scripts\Activate.ps1
+```
+
+Install dependencies:
+
+```powershell
 python -m pip install --upgrade pip
 pip install -r requirements.txt
 ```
 
-If PowerShell blocks environment activation for this terminal session:
+Alternatively, run `setup_windows.bat`.
 
-```powershell
-Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
-.\.venv\Scripts\Activate.ps1
-```
+## Run the Application
 
-## First: verify the integrated pipeline
-
-Run:
+First, verify the detection pipeline:
 
 ```powershell
 python scripts/smoke_test.py
 ```
 
-This test sends synthetic IPv4 and IPv6 packet records through the flow engine and the three-model decision layer. It checks:
-
-- The 68-feature schema is present and numeric.
-- No NaN or infinite model-feature values are produced.
-- Every synthetic packet is assigned to a flow.
-- IPv6 flows are retained but bypass the IPv4-only model artifacts.
-- The controlled multi-port SYN scan is raised for review.
-
-A successful run ends with:
-
-```text
-PASS: packet → flow → 3-model hybrid decision → behavioral review
-```
-
-## Demonstration 1: offline PCAP (recommended first)
-
-Generate the repeatable capture:
-
-```powershell
-python generate_demo_pcap.py
-```
-
-Launch the application:
+Launch the dashboard:
 
 ```powershell
 streamlit run app.py
 ```
 
-Open the local Streamlit address printed in the terminal (normally `http://localhost:8501`).
+Open the local address displayed in your terminal, normally:
 
-1. Choose **PCAP / PCAPNG analysis**.
-2. Upload `data/demo_traffic.pcap`.
-3. Click **Analyze capture**.
-4. The demo should produce 41 flows: 35 `REVIEW` flows from the controlled scanner and 6 `BENIGN` flows.
-5. The flow selector now prioritizes an alert flow. Select a scanner flow and explain the source host, destination ports and behavioral rule.
+`http://localhost:8501`
 
-The demo PCAP is synthetic. It does not transmit packets onto a network.
+## Quick Demo
 
-## Demonstration 2: model comparison
+A synthetic PCAP is included for testing.
 
-Open **AI Laboratory**.
+1. Generate the demo traffic:
 
-Explain that the supplied report uses a stratified random 75/25 split of a sampled CIC-IDS2017 dataset. It is a preliminary offline benchmark, not a temporal holdout and not a live-network performance guarantee. Isolation Forest is trained on benign training rows and used as an anomaly signal in the hybrid decision layer.
+```powershell
+python generate_demo_pcap.py
+```
 
-## Demonstration 3: flow explanation with SHAP
+2. Launch the application.
+3. Select **PCAP / PCAPNG Analysis**.
+4. Upload `data/demo_traffic.pcap`.
+5. Click **Analyze Capture**.
 
-1. Select a model-compatible IPv4 TCP/UDP flow.
-2. Compare the Random Forest and XGBoost attack scores.
-3. Review the separate Isolation Forest anomaly result.
-4. Click **Generate SHAP explanation**.
-5. Explain that positive SHAP contributions increase the XGBoost attack score and negative contributions decrease it.
+The expected result is 41 flows:
+- 35 `REVIEW` flows from a controlled SYN scan.
+- 6 `BENIGN` flows.
 
-The SHAP table displays original feature values in CIC feature units. SHAP contributions are computed using the model's transformed inputs. SHAP explains the model output; it does not prove malicious activity.
+The demo uses synthetic traffic and does not transmit packets onto a network.
 
-## Demonstration 4: incident investigation
+## Model Evaluation
 
-Open **Incident Management** after analyzing the demo PCAP or completing a live session.
+The supplied evaluation report is based on a sampled CIC-IDS2017 dataset containing 49,193 rows and 68 features, using a stratified random 75/25 train-test split.
 
-1. Select an incident from the queue.
-2. Review its source, destination, protocol, packet count, severity and detection explanation.
-3. Change its investigation status.
-4. Add an analyst note and save.
-5. Export the visible incident queue with detection evidence.
+The project includes:
 
-The SQLite database is created automatically at `data/netguard_incidents.db` when the application first processes a capture and initializes incident persistence. It is intentionally not pre-populated in this project archive, so old training-import records do not contaminate a fresh demonstration.
+- Random Forest
+- XGBoost
+- Isolation Forest
 
-## Demonstration 5: live network monitoring
+Evaluation results are available in:
 
-1. Install Npcap from <https://npcap.com/>.
-2. Restart the terminal after installation.
-3. Run `streamlit run app.py`.
-4. Choose **Live network monitoring** and select the active Wi-Fi/Ethernet adapter.
-5. Start monitoring on a network you own or are authorized to inspect.
-6. Generate ordinary traffic on that device.
-7. Stop and finalize the capture.
+`models/cicids2017/comparison_results.json`
 
-The flow engine retains IPv6 flows for accounting and investigation. The supplied CIC-IDS2017 models are trained on IPv4 TCP/UDP traffic, so IPv6 flows and other protocols are marked `UNSUPPORTED_MODEL_SCOPE` and bypass ML inference. The dashboard also checks that parsed IP packet records are accounted for by completed flows after finalization.
+**Limitations:**
+- The benchmark is not a temporal holdout or a guarantee of real-world performance.
+- Supplied models support IPv4 TCP/UDP flows only.
+- The flow engine is CICFlowMeter-aligned but not guaranteed to be identical.
+- Isolation Forest provides an anomaly signal, not an attack probability.
+- The system does not decrypt traffic, inspect application payloads, block hosts or apply firewall rules.
 
-Live capture on Windows depends on Npcap, adapter selection and permissions. If live capture fails during a presentation, use the offline synthetic PCAP as the deterministic fallback.
+## Retraining Models
 
-## Application pages
+The CIC-IDS2017 raw dataset is not included.
 
-- **NetGuard AI:** Live capture, PCAP analysis, flow inspection, hybrid decisions, SHAP and CSV export.
-- **AI Laboratory:** CIC-IDS2017 offline evaluation metrics and confusion matrices.
-- **Incident Management:** Persistent incident queue, investigation status, analyst notes and detection evidence.
-- **Demo Guide:** A short presentation sequence and talking points.
-
-## Model evaluation and limitations
-
-The included `models/cicids2017/comparison_results.json` records a preliminary stratified random 75/25 split on a sampled CIC-IDS2017 dataset. The supplied report contains 49,193 rows and 68 features. This benchmark is useful for comparing the models on the sampled test partition, but it is **not** a temporal or live-network generalization test. Very high random-split scores must not be presented as proof of production detection performance.
-
-Other limitations:
-
-- The supplied models are intended for IPv4 TCP and UDP flows. IPv6 and other protocols are tracked but not scored by these artifacts.
-- The flow engine is CICFlowMeter-aligned, not claimed to be bit-for-bit identical. Validate against the exact CICFlowMeter version used to create the training features before making strict equivalence claims.
-- CIC-IDS2017 is a benchmark dataset; real deployments need representative local traffic and further validation.
-- The prototype does not decrypt traffic, inspect application payload contents, quarantine devices or apply firewall rules.
-- `REVIEW` and `ANOMALY_REVIEW` are triage outcomes, not confirmed attacks.
-
-## Retraining (optional)
-
-The full CIC-IDS2017 raw CSV files are not bundled. To retrain, download and place the dataset CSVs under `data/CIC-IDS-2017/CSVs`, then run:
+To retrain, place the dataset CSV files under `data/CIC-IDS-2017/CSVs` and run:
 
 ```powershell
 python scripts/train_compare_models.py --data-dir data/CIC-IDS-2017/CSVs
 ```
 
-Back up `models/cicids2017` before retraining if you want to preserve the supplied artifacts.
+Back up existing model artifacts before retraining.
 
-See `FINAL_AUDIT.md` for the source-audit corrections, verification results and remaining limitations.
-
-## Project structure
+## Project Structure
 
 ```text
-NetGuard_Final/
+NetGuard-AI/
 ├── app.py
 ├── capture.py
 ├── packet_utils.py
@@ -226,19 +182,19 @@ NetGuard_Final/
 │   ├── incident_db.py
 │   └── explainer.py
 ├── pages/
-│   ├── 2_AI_Laboratory.py
-│   ├── 3_Incident_Management.py
-│   └── 4_Demo_Guide.py
-├── models/cicids2017/
-│   ├── random_forest.joblib
-│   ├── xgboost.joblib
-│   ├── isolation_forest.joblib
-│   └── comparison_results.json
+├── scripts/
+├── models/
+│   └── cicids2017/
 ├── data/
 │   └── demo_traffic.pcap
-├── scripts/
 ├── requirements.txt
 ├── setup_windows.bat
 ├── README.md
 └── FINAL_AUDIT.md
 ```
+
+## Safety Notice
+
+NetGuard AI is an educational research prototype, not a production IDS.
+
+Use it only on networks and devices you own or are explicitly authorized to monitor. It collects packet metadata rather than application payload contents.
