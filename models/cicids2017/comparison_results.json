@@ -1,0 +1,255 @@
+{
+  "dataset": "CIC-IDS2017",
+  "target": "BENIGN (0) vs ATTACK (1)",
+  "rows": 49193,
+  "feature_count": 68,
+  "features": [
+    "Destination Port",
+    "Flow Duration",
+    "Total Fwd Packets",
+    "Total Backward Packets",
+    "Total Length of Fwd Packets",
+    "Total Length of Bwd Packets",
+    "Fwd Packet Length Max",
+    "Fwd Packet Length Min",
+    "Fwd Packet Length Mean",
+    "Fwd Packet Length Std",
+    "Bwd Packet Length Max",
+    "Bwd Packet Length Min",
+    "Bwd Packet Length Mean",
+    "Bwd Packet Length Std",
+    "Flow Bytes/s",
+    "Flow Packets/s",
+    "Flow IAT Mean",
+    "Flow IAT Std",
+    "Flow IAT Max",
+    "Flow IAT Min",
+    "Fwd IAT Total",
+    "Fwd IAT Mean",
+    "Fwd IAT Std",
+    "Fwd IAT Max",
+    "Fwd IAT Min",
+    "Bwd IAT Total",
+    "Bwd IAT Mean",
+    "Bwd IAT Std",
+    "Bwd IAT Max",
+    "Bwd IAT Min",
+    "Fwd PSH Flags",
+    "Fwd Header Length",
+    "Bwd Header Length",
+    "Fwd Packets/s",
+    "Bwd Packets/s",
+    "Min Packet Length",
+    "Max Packet Length",
+    "Packet Length Mean",
+    "Packet Length Std",
+    "Packet Length Variance",
+    "FIN Flag Count",
+    "SYN Flag Count",
+    "RST Flag Count",
+    "PSH Flag Count",
+    "ACK Flag Count",
+    "URG Flag Count",
+    "ECE Flag Count",
+    "Down/Up Ratio",
+    "Average Packet Size",
+    "Avg Fwd Segment Size",
+    "Avg Bwd Segment Size",
+    "Fwd Header Length.1",
+    "Subflow Fwd Packets",
+    "Subflow Fwd Bytes",
+    "Subflow Bwd Packets",
+    "Subflow Bwd Bytes",
+    "Init_Win_bytes_forward",
+    "Init_Win_bytes_backward",
+    "act_data_pkt_fwd",
+    "min_seg_size_forward",
+    "Active Mean",
+    "Active Std",
+    "Active Max",
+    "Active Min",
+    "Idle Mean",
+    "Idle Std",
+    "Idle Max",
+    "Idle Min"
+  ],
+  "original_label_distribution": {
+    "BENIGN": 5000,
+    "DDoS": 5000,
+    "PortScan": 5000,
+    "DoS Hulk": 5000,
+    "DoS slowloris": 5000,
+    "SSH-Patator": 5000,
+    "FTP-Patator": 5000,
+    "DoS GoldenEye": 5000,
+    "DoS Slowhttptest": 5000,
+    "Bot": 1966,
+    "Web Attack \ufffd Brute Force": 1507,
+    "Web Attack \ufffd XSS": 652,
+    "Infiltration": 36,
+    "Web Attack \ufffd Sql Injection": 21,
+    "Heartbleed": 11
+  },
+  "train_rows": 36894,
+  "test_rows": 12299,
+  "split_method": "Stratified random 75/25 preliminary split; not temporal generalization",
+  "models": {
+    "Random Forest": {
+      "accuracy": 0.9973981624522319,
+      "precision_attack": 0.9985519051497873,
+      "recall_attack": 0.9985519051497873,
+      "f1_attack": 0.9985519051497873,
+      "confusion_matrix": [
+        [
+          1234,
+          16
+        ],
+        [
+          16,
+          11033
+        ]
+      ],
+      "confusion_matrix_labels": [
+        "BENIGN",
+        "ATTACK"
+      ],
+      "classification_report": {
+        "BENIGN": {
+          "precision": 0.9872,
+          "recall": 0.9872,
+          "f1-score": 0.9872,
+          "support": 1250.0
+        },
+        "ATTACK": {
+          "precision": 0.9985519051497873,
+          "recall": 0.9985519051497873,
+          "f1-score": 0.9985519051497873,
+          "support": 11049.0
+        },
+        "accuracy": 0.9973981624522319,
+        "macro avg": {
+          "precision": 0.9928759525748936,
+          "recall": 0.9928759525748936,
+          "f1-score": 0.9928759525748936,
+          "support": 12299.0
+        },
+        "weighted avg": {
+          "precision": 0.9973981624522319,
+          "recall": 0.9973981624522319,
+          "f1-score": 0.9973981624522319,
+          "support": 12299.0
+        }
+      },
+      "training_seconds": 6.177224799990654,
+      "evaluation_seconds": 0.36665650000213645,
+      "roc_auc": 0.9997937188885871
+    },
+    "XGBoost": {
+      "accuracy": 0.9984551589560127,
+      "precision_attack": 0.9986437613019892,
+      "recall_attack": 0.9996379762874468,
+      "f1_attack": 0.9991406214663712,
+      "confusion_matrix": [
+        [
+          1235,
+          15
+        ],
+        [
+          4,
+          11045
+        ]
+      ],
+      "confusion_matrix_labels": [
+        "BENIGN",
+        "ATTACK"
+      ],
+      "classification_report": {
+        "BENIGN": {
+          "precision": 0.9967715899919289,
+          "recall": 0.988,
+          "f1-score": 0.9923664122137404,
+          "support": 1250.0
+        },
+        "ATTACK": {
+          "precision": 0.9986437613019892,
+          "recall": 0.9996379762874468,
+          "f1-score": 0.9991406214663712,
+          "support": 11049.0
+        },
+        "accuracy": 0.9984551589560127,
+        "macro avg": {
+          "precision": 0.9977076756469591,
+          "recall": 0.9938189881437234,
+          "f1-score": 0.9957535168400558,
+          "support": 12299.0
+        },
+        "weighted avg": {
+          "precision": 0.9984534845203341,
+          "recall": 0.9984551589560127,
+          "f1-score": 0.9984521295917644,
+          "support": 12299.0
+        }
+      },
+      "training_seconds": 4.837309399998048,
+      "evaluation_seconds": 0.16885820000607055,
+      "roc_auc": 0.9999262195673816
+    },
+    "Isolation Forest": {
+      "accuracy": 0.2408325880152858,
+      "precision_attack": 0.9830699774266366,
+      "recall_attack": 0.1576613268169065,
+      "f1_attack": 0.27174167381639497,
+      "confusion_matrix": [
+        [
+          1220,
+          30
+        ],
+        [
+          9307,
+          1742
+        ]
+      ],
+      "confusion_matrix_labels": [
+        "BENIGN",
+        "ATTACK"
+      ],
+      "classification_report": {
+        "BENIGN": {
+          "precision": 0.11589246698964567,
+          "recall": 0.976,
+          "f1-score": 0.2071834932495542,
+          "support": 1250.0
+        },
+        "ATTACK": {
+          "precision": 0.9830699774266366,
+          "recall": 0.1576613268169065,
+          "f1-score": 0.27174167381639497,
+          "support": 11049.0
+        },
+        "accuracy": 0.2408325880152858,
+        "macro avg": {
+          "precision": 0.5494812222081411,
+          "recall": 0.5668306634084532,
+          "f1-score": 0.2394625835329746,
+          "support": 12299.0
+        },
+        "weighted avg": {
+          "precision": 0.8949350162065179,
+          "recall": 0.2408325880152858,
+          "f1-score": 0.26518034966739495,
+          "support": 12299.0
+        }
+      },
+      "training_seconds": 0.7839801999944029,
+      "evaluation_seconds": 0.2525396999990335
+    }
+  },
+  "notes": [
+    "Identifier columns and timestamp excluded.",
+    "Imputation and scaling fitted on training data only.",
+    "Random Forest and XGBoost use labeled binary targets.",
+    "Isolation Forest is fitted only on benign training records.",
+    "This benchmark is binary; attack-family classification is a separate experiment.",
+    "CIC flow models cannot directly consume the existing 12-feature live-window schema."
+  ]
+}
